@@ -1,0 +1,89 @@
+-- Blink Network Definition for Tag System
+-- This file defines the network events for player tags, overhead display, and chat integration
+
+option ServerOutput = "src/server/Network/TagsServer.luau"
+option ClientOutput = "src/client/Network/TagsClient.luau"
+option TypesOutput = "src/shared/Network/TagsTypes.luau"
+
+-- Tag data structure
+struct Tag {
+    Id: string(1..30),
+    Name: string(1..50),
+    Color: Color3,
+    RequiredKills: u16?,
+    RequiredTime: u32?
+}
+
+-- Player tag state
+struct PlayerTagData {
+    EquippedTag: string(1..30)?,
+    UnlockedTags: string(1..30)[0..50]
+}
+
+-- Event definitions
+
+-- Server -> Client: Initial tag sync when player joins
+event SyncPlayerTags {
+    From: Server,
+    Type: Reliable,
+    Call: SingleSync,
+    Data: PlayerTagData
+}
+
+-- Server -> Client: Sync all available tags to client
+event SyncAvailableTags {
+    From: Server,
+    Type: Reliable,
+    Call: SingleSync,
+    Data: Tag[0..100]
+}
+
+-- Client -> Server: Request to equip a tag
+event RequestEquipTag {
+    From: Client,
+    Type: Reliable,
+    Call: SingleSync,
+    Data: string(1..30)?
+}
+
+-- Server -> Client: Confirm tag equip/unequip
+event ConfirmTagEquip {
+    From: Server,
+    Type: Reliable,
+    Call: SingleSync,
+    Data: string(1..30)?
+}
+
+-- Server -> Client: Update another player's tag (for overhead display)
+event UpdatePlayerTag {
+    From: Server,
+    Type: Reliable,
+    Call: SingleSync,
+    Data: (u32, string(1..30)?) -- PlayerId, TagId?
+}
+
+-- Server -> Client: Notify when a tag is unlocked
+event TagUnlocked {
+    From: Server,
+    Type: Reliable,
+    Call: SingleSync,
+    Data: string(1..30)
+}
+
+-- Chat integration events
+
+-- Client -> Server: Send chat message with tag display
+event SendChatMessage {
+    From: Client,
+    Type: Reliable,
+    Call: SingleSync,
+    Data: string(1..200)
+}
+
+-- Server -> Client: Broadcast chat message with player tag info
+event ReceiveChatMessage {
+    From: Server,
+    Type: Reliable,
+    Call: SingleSync,
+    Data: (u32, string(1..20), string(1..30)?, string(1..200)) -- PlayerId, PlayerName, TagId?, Message
+}
